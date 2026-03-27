@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "cephasquartey973@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasOnly(['name', 'email', 'role', 'phone', 'address']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.email is string && data.email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$") &&
+             data.role in ['admin', 'user'];
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasOnly(['name', 'category', 'price', 'description', 'prescription_required', 'image', 'stock']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             data.price is number && data.price >= 0 &&
+             data.category in ['Medicines', 'Vitamins & Supplements', 'Baby Care', 'Personal Care', 'Medical Devices'] &&
+             data.image is string && data.image.matches("^https?://.*") &&
+             data.stock is int && data.stock >= 0 &&
+             data.prescription_required is bool;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['user_id', 'products', 'total_price', 'status', 'delivery_address', 'payment_method', 'createdAt']) &&
+             data.user_id == request.auth.uid &&
+             data.products is list && data.products.size() > 0 &&
+             data.total_price is number && data.total_price >= 0 &&
+             data.status in ['pending', 'processing', 'shipped', 'delivered', 'cancelled'] &&
+             data.payment_method in ['Mobile Money', 'Card', 'Pay on delivery'] &&
+             data.delivery_address is string && data.delivery_address.size() > 0 &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidPrescription(data) {
+      return data.keys().hasAll(['user_id', 'image_url', 'status', 'createdAt']) &&
+             data.user_id == request.auth.uid &&
+             data.image_url is string && data.image_url.matches("^https?://.*") &&
+             data.status in ['pending', 'approved', 'rejected'] &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidDelivery(data) {
+      return data.keys().hasAll(['order_id', 'rider', 'status']) &&
+             data.order_id is string &&
+             data.rider is string &&
+             data.status in ['assigned', 'picked_up', 'on_the_way', 'delivered', 'failed'];
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) && request.resource.data.role == 'user' || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) && request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidProduct(request.resource.data);
+    }
+
+    match /orders/{orderId} {
+      allow read: if isAuthenticated() && (resource.data.user_id == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidOrder(request.resource.data);
+      allow update: if isAdmin() || (isOwner(resource.data.user_id) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status == 'cancelled');
+    }
+
+    match /prescriptions/{prescriptionId} {
+      allow read: if isAuthenticated() && (resource.data.user_id == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidPrescription(request.resource.data);
+      allow update: if isAdmin();
+    }
+
+    match /deliveries/{deliveryId} {
+      allow read: if isAuthenticated() && (isAdmin() || exists(/databases/$(database)/documents/orders/$(resource.data.order_id)) && get(/databases/$(database)/documents/orders/$(resource.data.order_id)).data.user_id == request.auth.uid);
+      allow write: if isAdmin() && isValidDelivery(request.resource.data);
+    }
+  }
+}

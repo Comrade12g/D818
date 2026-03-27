@@ -1,0 +1,80 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name of the user" },
+        "email": { "type": "string", "format": "email", "description": "Email address" },
+        "role": { "type": "string", "enum": ["admin", "user"], "description": "User role" },
+        "phone": { "type": "string", "description": "Phone number" },
+        "address": { "type": "string", "description": "Delivery address" }
+      },
+      "required": ["name", "email", "role"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Pharmacy product details",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Product name" },
+        "category": { "type": "string", "enum": ["Medicines", "Vitamins & Supplements", "Baby Care", "Personal Care", "Medical Devices"], "description": "Product category" },
+        "price": { "type": "number", "description": "Price in GHS" },
+        "description": { "type": "string", "description": "Product description" },
+        "prescription_required": { "type": "boolean", "description": "Whether a prescription is required" },
+        "image": { "type": "string", "description": "Product image URL" },
+        "stock": { "type": "integer", "description": "Available stock" }
+      },
+      "required": ["name", "price", "category", "image", "stock", "prescription_required"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order details",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string", "description": "ID of the user who placed the order" },
+        "products": { "type": "array", "description": "List of items in the order" },
+        "total_price": { "type": "number", "description": "Total order amount" },
+        "status": { "type": "string", "enum": ["pending", "processing", "shipped", "delivered", "cancelled"], "description": "Order status" },
+        "delivery_address": { "type": "string", "description": "Address for delivery" },
+        "payment_method": { "type": "string", "enum": ["Mobile Money", "Card", "Pay on delivery"], "description": "Payment method" },
+        "prescription_url": { "type": "string", "description": "URL of the uploaded prescription image" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Order creation timestamp" }
+      },
+      "required": ["user_id", "products", "total_price", "status", "payment_method", "delivery_address", "createdAt"]
+    },
+    "Prescription": {
+      "title": "Prescription",
+      "description": "Prescription upload details",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string", "description": "ID of the user who uploaded the prescription" },
+        "image_url": { "type": "string", "description": "URL of the prescription image" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"], "description": "Prescription status" },
+        "order_id": { "type": "string", "description": "ID of the associated order" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Upload timestamp" }
+      },
+      "required": ["user_id", "image_url", "status", "createdAt"]
+    },
+    "Delivery": {
+      "title": "Delivery",
+      "description": "Delivery tracking information",
+      "type": "object",
+      "properties": {
+        "order_id": { "type": "string", "description": "ID of the associated order" },
+        "rider": { "type": "string", "description": "Name or ID of the delivery rider" },
+        "status": { "type": "string", "enum": ["assigned", "picked_up", "on_the_way", "delivered", "failed"], "description": "Delivery status" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" }
+      },
+      "required": ["order_id", "rider", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "User", "description": "User profiles" },
+    "/products/{productId}": { "schema": "Product", "description": "Product catalog" },
+    "/orders/{orderId}": { "schema": "Order", "description": "Customer orders" },
+    "/prescriptions/{prescriptionId}": { "schema": "Prescription", "description": "Prescription uploads" },
+    "/deliveries/{deliveryId}": { "schema": "Delivery", "description": "Delivery tracking" }
+  }
+}

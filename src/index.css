@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-primary: #00A651; /* Logo Green */
+  --color-secondary: #F9C300; /* Logo Yellow */
+  --color-dark: #1F3A5F; /* Dark Blue */
+  --color-accent: #F9C300; /* Use Logo Yellow as accent */
+}
+
+@layer base {
+  body {
+    @apply font-sans text-dark bg-white;
+  }
+}
+
+.logo-text {
+  @apply font-bold tracking-tight;
+}
+
+.btn-primary {
+  @apply bg-primary text-white px-6 py-3 rounded-xl font-bold hover:opacity-90 transition-all shadow-lg shadow-primary/20;
+}
+
+.btn-secondary {
+  @apply bg-gray-100 text-dark px-6 py-3 rounded-xl font-bold hover:bg-gray-200 transition-all;
+}

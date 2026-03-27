@@ -1,0 +1,5 @@
+{
+  "name": "D818 Chemist Ltd.",
+  "description": "A premium, modern e-commerce platform for D818 Chemist Ltd. in Accra, Ghana, offering genuine medicines, prescription verification, and 24/7 delivery.",
+  "requestFramePermissions": ["camera", "microphone", "geolocation"]
+}
